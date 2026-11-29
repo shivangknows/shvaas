@@ -1,0 +1,26 @@
+# Locks the client pods down. Needs a network plugin that enforces policies
+# (Calico in the kind setup). On a plain kind cluster this file is accepted but
+# not enforced, which is why the pipeline installs Calico.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: shvaas-client-lockdown
+  namespace: shvaas
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: shvaas-client
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only pods that carry this label may reach the web server, and only on 8080.
+    - from:
+        - podSelector:
+            matchLabels:
+              shvaas-access: allowed
+      ports:
+        - protocol: TCP
+          port: 8080
+  # A static site needs no outbound traffic, so egress is fully denied.
+  egress: []

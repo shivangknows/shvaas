@@ -1,0 +1,32 @@
+# Gitleaks configuration for Shvaas.
+# Used by the pre-commit hook and by the Gitleaks job in CI.
+
+title = "Shvaas gitleaks config"
+
+[extend]
+# Keep every default rule, then add the allowlists below.
+useDefault = true
+
+# Findings that are known, reviewed and safe. Every entry needs a reason.
+[[allowlists]]
+description = "Hardcoded Groq key committed in the early history. The key was revoked in the Groq console on 2026-11-29 and removed from the code."
+commits = [
+  "eb5cc7858a933f1e152225e0c16f156ccad12b4a", # commit that first added the key
+  "c1813465eb1f56e1ed46e4f294c04d22d014680d", # commit that removed it (diff still shows the old line)
+]
+
+[[allowlists]]
+description = "Firebase web config values are public identifiers, they ship to every browser. Access is controlled by Firebase security rules, not by hiding these."
+regexTarget = "line"
+regexes = [
+  '''REACT_APP_FIREBASE_[A-Z_]+''',
+]
+paths = [
+  '''client/src/firebase/config\.js''',
+]
+
+[[allowlists]]
+description = "Lockfiles hold integrity hashes that look like high-entropy strings."
+paths = [
+  '''package-lock\.json''',
+]

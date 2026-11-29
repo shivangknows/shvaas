@@ -1,0 +1,51 @@
+# Smoke test: a pod WITHOUT the allowed label must be blocked by the NetworkPolicy.
+# The job passes only when curl FAILS (timeout), so a successful request fails the test.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: blocked-client
+  namespace: shvaas
+  annotations:
+    checkov.io/skip1: "CKV_K8S_43=Test-only image from a public registry, pinned by version tag."
+    checkov.io/skip2: "CKV_K8S_40=Test-only job."
+    checkov.io/skip3: "CKV2_K8S_6=Short-lived test job. It exists to prove the policy on the app pods, so it is deliberately not covered by one."
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        shvaas-access: denied
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: curlimages/curl:8.11.1
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              if curl -fsS --max-time 5 http://shvaas-client/healthz; then
+                echo "FAIL: unlabeled pod reached the app, NetworkPolicy is not enforced"
+                exit 1
+              fi
+              echo "PASS: unlabeled pod was blocked"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi

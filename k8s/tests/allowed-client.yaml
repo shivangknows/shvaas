@@ -1,0 +1,46 @@
+# Smoke test: a pod WITH the allowed label must reach the app.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: allowed-client
+  namespace: shvaas
+  annotations:
+    checkov.io/skip1: "CKV_K8S_43=Test-only image from a public registry, pinned by version tag."
+    checkov.io/skip2: "CKV_K8S_40=Test-only job."
+    checkov.io/skip3: "CKV2_K8S_6=Short-lived test job. It exists to prove the policy on the app pods, so it is deliberately not covered by one."
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        shvaas-access: allowed
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: curlimages/curl:8.11.1
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              curl -fsS --max-time 10 http://shvaas-client/healthz && echo "PASS: allowed pod reached the app"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi

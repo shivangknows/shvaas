@@ -1,0 +1,16 @@
+# Stage 1: blocks a commit that contains a secret before it enters git history.
+# Setup (once per clone):  pip install pre-commit && pre-commit install
+# Update pinned versions:   pre-commit autoupdate
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
+        args: ["--config", ".gitleaks.toml"]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=500"]

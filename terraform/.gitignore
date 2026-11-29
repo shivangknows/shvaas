@@ -1,0 +1,6 @@
+# Local Terraform state and cache. Keep .terraform.lock.hcl committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
