@@ -38,6 +38,12 @@ RUN npm run build
 # Only the static build output reaches this stage: no Node, no npm, no source.
 FROM nginxinc/nginx-unprivileged:1.31-alpine3.24
 
+# Pull in OS security fixes that are newer than the base image (Trivy flagged
+# musl, zlib, libxml2, libexpat, curl and others). Root is needed only for this
+# one step, then the container goes back to the non-root user below.
+USER root
+RUN apk upgrade --no-cache
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chown=101:101 /app/build /usr/share/nginx/html
 
