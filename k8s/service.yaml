@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: shvaas-client
+  namespace: shvaas
+  labels:
+    app.kubernetes.io/name: shvaas-client
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: shvaas-client
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

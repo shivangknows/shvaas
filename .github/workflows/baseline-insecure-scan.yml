@@ -1,0 +1,65 @@
+name: baseline-insecure-scan
+
+# Manual run only (Actions tab > baseline-insecure-scan > Run workflow).
+# Builds the deliberately bad Dockerfile.insecure and the hardened Dockerfile,
+# scans both with Trivy, and prints a before/after table for the README.
+# It never fails the build and never pushes or deploys anything.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: before-after
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Build both images
+        run: |
+          docker build -f client/Dockerfile.insecure -t shvaas-insecure:baseline client
+          docker build -f client/Dockerfile -t shvaas-hardened:baseline client
+          docker save shvaas-insecure:baseline -o insecure.tar
+          docker save shvaas-hardened:baseline -o hardened.tar
+
+      - name: Scan the insecure image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          input: insecure.tar
+          scan-type: image
+          scanners: vuln
+          format: json
+          output: insecure.json
+          exit-code: "0"
+
+      - name: Scan the hardened image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          input: hardened.tar
+          scan-type: image
+          scanners: vuln
+          format: json
+          output: hardened.json
+          exit-code: "0"
+
+      - name: Print the before/after table
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          def counts(path):
+              data = json.load(open(path))
+              c = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0}
+              for result in data.get("Results", []):
+                  for v in result.get("Vulnerabilities") or []:
+                      sev = v.get("Severity", "")
+                      if sev in c:
+                          c[sev] += 1
+              return c
+          before, after = counts("insecure.json"), counts("hardened.json")
+          print("| Severity | Before (Dockerfile.insecure) | After (Dockerfile) |")
+          print("|---|---|---|")
+          for sev in ("CRITICAL", "HIGH", "MEDIUM", "LOW"):
+              print(f"| {sev} | {before[sev]} | {after[sev]} |")
+          PY

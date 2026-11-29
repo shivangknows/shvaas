@@ -1,0 +1,18 @@
+# INTENTIONALLY INSECURE. Never deploy this file.
+# It exists only as the "before" baseline for the Trivy and Checkov
+# before/after numbers in the README. The main pipeline skips it.
+#
+# What is wrong on purpose:
+#   - old Node base image with known CVEs
+#   - runs as root
+#   - ships Node, npm, source code and dev dependencies in the final image
+#   - runs the development server instead of a production web server
+#   - no HEALTHCHECK
+FROM node:20.18.1-alpine3.20
+
+WORKDIR /app
+COPY . .
+RUN npm install
+
+EXPOSE 3000
+CMD ["npm", "start"]
