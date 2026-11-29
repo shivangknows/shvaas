@@ -3,7 +3,7 @@ const cors = require("cors");
 const axios = require("axios");
 require("dotenv").config();
 
-const GROQ_KEY = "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";
+const GROQ_KEY = process.env.GROQ_API_KEY;
 
 
 const app = express();
